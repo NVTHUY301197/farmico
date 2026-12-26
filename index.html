@@ -21,7 +21,7 @@
   input { width:100%; box-sizing:border-box; font-size:15px; padding:12px; border:1px solid #e3c78f; border-radius:12px; margin:12px 0; }
   button { width:100%; font-size:17px; font-weight:800; padding:14px; border:none; border-radius:14px; background:linear-gradient(135deg,#e9a929,#f2c14e); color:#3b271c; }
   .step { text-align:left; background:#fff; border-radius:14px; padding:12px 14px; margin-top:16px; font-size:14.5px; line-height:1.6; }
-  .err { color:#b00020; font-size:14px; }
+  .err { color:#b00020; font-size:15px; font-weight:600; margin-bottom:8px; }
 </style>
 </head>
 <body>
@@ -35,20 +35,31 @@
   <div class="step">Sau khi app hiện ra: bấm <b>Chia sẻ ⬆</b> → <b>Thêm vào MH chính</b> → <b>Thêm</b>.<br>Biểu tượng FARMICO màu sẽ nằm trên màn hình chính, mở ra toàn màn hình.</div>
 </div>
 <script>
-// Link app KHÔNG nằm trong trang này: nó được giữ sau dấu # trên địa chỉ của chính điện thoại.
-function idFrom(s) { var m = String(s || '').match(/macros\/s\/([A-Za-z0-9_-]+)/) || String(s || '').match(/^#?([A-Za-z0-9_-]{30,})$/); return m ? m[1] : ''; }
+// Link app KHÔNG nằm trong trang này: nó được giữ sau dấu # trên địa chỉ (và trong bộ nhớ) của chính điện thoại.
+function idFrom(s) {
+  s = decodeURIComponent(String(s || '')).trim();
+  var m = s.match(/\/s\/([A-Za-z0-9_-]{20,})(?:\/|$)/) || s.match(/^#?\/?([A-Za-z0-9_-]{30,})$/);
+  return m ? m[1] : '';
+}
 function open_(id) {
+  document.getElementById('setup').hidden = true;
   var f = document.createElement('iframe');
   f.src = 'https://script.google.com/macros/s/' + id + '/exec';
-  f.allow = 'clipboard-write; web-share';
+  f.allow = 'clipboard-read; clipboard-write; web-share';
   document.body.appendChild(f);
 }
 function save() {
-  var id = idFrom(document.getElementById('u').value.trim());
-  if (!id) { document.getElementById('e').textContent = 'Link chưa đúng – cần link dạng script.google.com/macros/s/…/exec'; return; }
-  location.replace(location.pathname + '#' + id); location.reload();
+  var raw = document.getElementById('u').value, id = idFrom(raw);
+  if (!id) {
+    document.getElementById('e').innerHTML = '⚠️ Link chưa đúng. Cần link app dạng<br><b>https://script.google.com/macros/s/…/exec</b>';
+    return;
+  }
+  try { localStorage.setItem('fm_app_id', id); } catch (e) {}
+  history.replaceState(null, '', location.pathname + '#' + id);   // lưu vào địa chỉ để "Thêm vào MH chính" giữ được
+  open_(id);
 }
 var id = idFrom(location.hash);
+if (!id) { try { id = localStorage.getItem('fm_app_id') || ''; } catch (e) {} if (id) history.replaceState(null, '', location.pathname + '#' + id); }
 if (id) open_(id); else document.getElementById('setup').hidden = false;
 </script>
 </body>
